@@ -32,12 +32,16 @@ public class ProfileEntity {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
     private Boolean isActive;
+    private Boolean isGuest;
     private String activationToken;
 
     @PrePersist
     public void prePersist() {
         if (this.isActive == null) {
             isActive = false;
+        }
+        if (this.isGuest == null) {
+            isGuest = false;
         }
     }
 
