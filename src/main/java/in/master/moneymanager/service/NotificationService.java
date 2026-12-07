@@ -32,6 +32,9 @@ public class NotificationService {
         log.info("Job started: sendDailyIncomeExpenseReminder()");
         List<ProfileEntity> profiles = profileRepository.findAll();
         for(ProfileEntity profile : profiles) {
+            if (Boolean.TRUE.equals(profile.getIsGuest())) {
+                continue;
+            }
             String body = "Hi " + profile.getFullName() + ",<br><br>"
                     + "This is a friendly reminder to add your income and expenses for today in Money Manager.<br><br>"
                     + "<a href="+frontendUrl+" style='display:inline-block;padding:10px 20px;background-color:#4CAF50;color:#fff;text-decoration:none;border-radius:5px;font-weight:bold;'>Go to Money Manager</a>"
@@ -46,6 +49,9 @@ public class NotificationService {
         log.info("Job started: sendDailyExpenseSummary()");
         List<ProfileEntity> profiles = profileRepository.findAll();
         for (ProfileEntity profile : profiles) {
+            if (Boolean.TRUE.equals(profile.getIsGuest())) {
+                continue;
+            }
             List<ExpenseDTO> todaysExpenses = expenseService.getExpensesForUserOnDate(profile.getId(), LocalDate.now());
             if (!todaysExpenses.isEmpty()) {
                 StringBuilder table = new StringBuilder();

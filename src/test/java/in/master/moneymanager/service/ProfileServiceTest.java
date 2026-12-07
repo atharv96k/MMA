@@ -32,6 +32,7 @@ class ProfileServiceTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private AuthenticationManager authenticationManager;
     @Mock private JwtUtil jwtUtil;
+    @Mock private GuestDemoService guestDemoService;
     @InjectMocks private ProfileService profileService;
 
     @BeforeEach
@@ -59,6 +60,27 @@ class ProfileServiceTest {
         verify(passwordEncoder).encode("plain-password");
         verify(emailService).sendHtmlEmail(eq("test@example.com"), eq("Verify your Money Manager account"),
                 contains("activate?token="));
+    }
+
+    @Test
+    void createGuestSessionShouldCreateActiveGuestAndSeedDemoData() {
+        ReflectionTestUtils.setField(profileService, "guestModeEnabled", true);
+        when(passwordEncoder.encode(anyString())).thenReturn("hashed-random-password");
+        when(profileRepository.save(any(ProfileEntity.class))).thenAnswer(invocation -> {
+            ProfileEntity entity = invocation.getArgument(0);
+            entity.setId(99L);
+            return entity;
+        });
+        when(jwtUtil.generateToken(anyString())).thenReturn("guest-jwt");
+
+        var result = profileService.createGuestSession();
+
+        assertEquals("guest-jwt", result.get("token"));
+        ProfileDTO user = (ProfileDTO) result.get("user");
+        assertTrue(user.getIsGuest());
+        assertTrue(user.getEmail().startsWith("guest-"));
+        verify(guestDemoService).seedDemoData(argThat(profile ->
+                profile.getIsGuest() && profile.getIsActive()));
     }
 
     @Test

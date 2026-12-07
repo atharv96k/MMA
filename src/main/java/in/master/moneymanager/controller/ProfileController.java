@@ -33,6 +33,11 @@ public class ProfileController {
         }
     }
 
+    @PostMapping("/guest/login")
+    public ResponseEntity<Map<String, Object>> guestLogin() {
+        return ResponseEntity.ok(profileService.createGuestSession());
+    }
+
     @PostMapping("/login")
     public ResponseEntity<Map<String, Object>> login(@RequestBody AuthDTO authDTO) {
         try {

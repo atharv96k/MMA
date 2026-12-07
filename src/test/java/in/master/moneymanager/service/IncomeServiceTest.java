@@ -48,7 +48,7 @@ class IncomeServiceTest {
         IncomeEntity saved = IncomeEntity.builder().id(20L).name("Salary").amount(dto.getAmount())
                 .category(category).profile(profile).date(dto.getDate()).build();
         when(profileService.getCurrentProfile()).thenReturn(profile);
-        when(categoryRepository.findById(5L)).thenReturn(Optional.of(category));
+        when(categoryRepository.findByIdAndProfileId(5L, 1L)).thenReturn(Optional.of(category));
         when(incomeRepository.save(any(IncomeEntity.class))).thenReturn(saved);
 
         IncomeDTO result = incomeService.addIncome(dto);
@@ -60,7 +60,7 @@ class IncomeServiceTest {
     @Test
     void addIncomeShouldRejectMissingCategory() {
         when(profileService.getCurrentProfile()).thenReturn(profile);
-        when(categoryRepository.findById(99L)).thenReturn(Optional.empty());
+        when(categoryRepository.findByIdAndProfileId(99L, 1L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
                 () -> incomeService.addIncome(IncomeDTO.builder().categoryId(99L).build()));

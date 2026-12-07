@@ -2,7 +2,9 @@ package in.master.moneymanager.controller;
 
 import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,6 +29,9 @@ public class EmailController {
     @GetMapping("/income-excel")
     public ResponseEntity<Void> emailIncomeExcel() throws IOException, MessagingException {
         ProfileEntity profile = profileService.getCurrentProfile();
+        if (Boolean.TRUE.equals(profile.getIsGuest())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Email reports are unavailable for guest accounts");
+        }
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         excelService.writeIncomesToExcel(baos, incomeService.getCurrentMonthIncomesForCurrentUser());
         emailService.sendEmailWithAttachment(profile.getEmail(),
@@ -40,6 +45,9 @@ public class EmailController {
     @GetMapping("/expense-excel")
     public ResponseEntity<Void> emailExpenseExcel() throws IOException, MessagingException {
         ProfileEntity profile = profileService.getCurrentProfile();
+        if (Boolean.TRUE.equals(profile.getIsGuest())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Email reports are unavailable for guest accounts");
+        }
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         excelService.writeExpensesToExcel(baos, expenseService.getCurrentMonthExpensesForCurrentUser());
         emailService.sendEmailWithAttachment(

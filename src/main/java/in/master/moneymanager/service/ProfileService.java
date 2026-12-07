@@ -15,6 +15,8 @@ import in.master.moneymanager.dto.ProfileDTO;
 import in.master.moneymanager.entity.ProfileEntity;
 import in.master.moneymanager.exception.InvalidCredentialsException;
 import in.master.moneymanager.repository.ProfileRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import in.master.moneymanager.util.JwtUtil;
 
 import java.util.Map;
@@ -29,9 +31,34 @@ public class ProfileService {
 	private final PasswordEncoder passwordEncoder;
 	private final AuthenticationManager authenticationManager;
 	private final JwtUtil jwtUtil;
+	private final GuestDemoService guestDemoService;
 
 	@Value("${app.activation.url}")
 	private String activationURL;
+
+	@Value("${guest.mode.enabled:true}")
+	private boolean guestModeEnabled;
+
+	public Map<String, Object> createGuestSession() {
+		if (!guestModeEnabled) {
+			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Guest mode is disabled");
+		}
+
+		String guestId = UUID.randomUUID().toString();
+		String email = "guest-" + guestId + "@demo.local";
+		ProfileEntity guest = ProfileEntity.builder()
+				.fullName("Demo Guest")
+				.email(email)
+				.password(passwordEncoder.encode(UUID.randomUUID().toString()))
+				.isActive(true)
+				.isGuest(true)
+				.build();
+		guest = profileRepository.save(guest);
+		guestDemoService.seedDemoData(guest);
+
+		String token = jwtUtil.generateToken(email);
+		return Map.of("token", token, "user", toDTO(guest));
+	}
 
 	public ProfileDTO registerProfile(ProfileDTO profileDTO) {
 		ProfileEntity newProfile = toEntity(profileDTO);
@@ -49,7 +76,7 @@ public class ProfileService {
 
 	public ProfileEntity toEntity(ProfileDTO profileDTO) {
 		return ProfileEntity.builder().id(profileDTO.getId()).fullName(profileDTO.getFullName())
-				.email(profileDTO.getEmail()).password(passwordEncoder.encode(profileDTO.getPassword()))
+				.email(profileDTO.getEmail()).password(passwordEncoder.encode(profileDTO.getPassword())).isGuest(false)
 				.profileImageUrl(profileDTO.getProfileImageUrl()).createdAt(profileDTO.getCreatedAt())
 				.updatedAt(profileDTO.getUpdatedAt()).build();
 	}
@@ -57,6 +84,7 @@ public class ProfileService {
 	public ProfileDTO toDTO(ProfileEntity profileEntity) {
 		return ProfileDTO.builder().id(profileEntity.getId()).fullName(profileEntity.getFullName())
 				.email(profileEntity.getEmail()).profileImageUrl(profileEntity.getProfileImageUrl())
+				.isGuest(Boolean.TRUE.equals(profileEntity.getIsGuest()))
 				.createdAt(profileEntity.getCreatedAt()).updatedAt(profileEntity.getUpdatedAt()).build();
 	}
 
@@ -89,6 +117,7 @@ public class ProfileService {
 
 		return ProfileDTO.builder().id(currentUser.getId()).fullName(currentUser.getFullName())
 				.email(currentUser.getEmail()).profileImageUrl(currentUser.getProfileImageUrl())
+				.isGuest(Boolean.TRUE.equals(currentUser.getIsGuest()))
 				.createdAt(currentUser.getCreatedAt()).updatedAt(currentUser.getUpdatedAt()).build();
 	}
 

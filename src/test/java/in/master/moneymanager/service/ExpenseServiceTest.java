@@ -76,7 +76,7 @@ class ExpenseServiceTest {
                 .build();
 
         when(profileService.getCurrentProfile()).thenReturn(profile);
-        when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
+        when(categoryRepository.findByIdAndProfileId(1L, 1L)).thenReturn(Optional.of(category));
         when(expenseRepository.save(any(ExpenseEntity.class))).thenReturn(expense);
 
         ExpenseDTO result = expenseService.addExpense(dto);
@@ -97,7 +97,7 @@ class ExpenseServiceTest {
                 .build();
 
         when(profileService.getCurrentProfile()).thenReturn(profile);
-        when(categoryRepository.findById(99L)).thenReturn(Optional.empty());
+        when(categoryRepository.findByIdAndProfileId(99L, 1L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class,
                 () -> expenseService.addExpense(dto));
