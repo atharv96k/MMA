@@ -117,6 +117,22 @@ class IncomeServiceTest {
     }
 
     @Test
+    void getAllIncomesShouldIncludeHistoricalRecords() {
+        IncomeEntity current = IncomeEntity.builder().id(20L).name("Salary")
+                .amount(new BigDecimal("50000")).profile(profile).date(LocalDate.now()).build();
+        IncomeEntity historical = IncomeEntity.builder().id(21L).name("Project payment")
+                .amount(new BigDecimal("18000")).profile(profile).date(LocalDate.now().minusMonths(1)).build();
+        when(profileService.getCurrentProfile()).thenReturn(profile);
+        when(incomeRepository.findByProfileIdOrderByDateDesc(1L)).thenReturn(List.of(current, historical));
+
+        List<IncomeDTO> result = incomeService.getAllIncomesForCurrentUser();
+
+        assertEquals(2, result.size());
+        assertEquals("Salary", result.get(0).getName());
+        assertEquals("Project payment", result.get(1).getName());
+    }
+
+    @Test
     void filterIncomesShouldPassProfileAndFilterParameters() {
         LocalDate start = LocalDate.of(2026, 1, 1);
         LocalDate end = LocalDate.of(2026, 1, 31);

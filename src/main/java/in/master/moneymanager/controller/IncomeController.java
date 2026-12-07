@@ -26,8 +26,8 @@ public class IncomeController {
 
     @GetMapping
     public ResponseEntity<List<IncomeDTO>> getExpenses() {
-        List<IncomeDTO> expenses = incomeService.getCurrentMonthIncomesForCurrentUser();
-        return ResponseEntity.ok(expenses);
+        List<IncomeDTO> incomes = incomeService.getAllIncomesForCurrentUser();
+        return ResponseEntity.ok(incomes);
     }
 
     @DeleteMapping("/{id}")
