@@ -14,7 +14,7 @@ class CacheErrorHandlerConfigTest {
     void cacheFailuresAreHandledWithoutFailingRequests() {
         Cache cache = mock(Cache.class);
         when(cache.getName()).thenReturn("categories");
-        CacheErrorHandler handler = new CacheErrorHandlerConfig().cacheErrorHandler();
+        CacheErrorHandler handler = new CacheErrorHandlerConfig().errorHandler();
         RuntimeException cacheFailure = new IllegalStateException("Cache unavailable");
 
         assertDoesNotThrow(() -> handler.handleCacheGetError(cacheFailure, cache, "key"));
