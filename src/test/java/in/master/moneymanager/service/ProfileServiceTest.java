@@ -2,7 +2,9 @@ package in.master.moneymanager.service;
 
 import in.master.moneymanager.dto.AuthDTO;
 import in.master.moneymanager.dto.ProfileDTO;
+import in.master.moneymanager.dto.RegisterProfileRequest;
 import in.master.moneymanager.entity.ProfileEntity;
+import in.master.moneymanager.exception.DuplicateResourceException;
 import in.master.moneymanager.exception.InvalidCredentialsException;
 import in.master.moneymanager.repository.ProfileRepository;
 import in.master.moneymanager.util.JwtUtil;
@@ -42,13 +44,20 @@ class ProfileServiceTest {
 
     @Test
     void registerProfileShouldHashPasswordGenerateTokenAndSendEmail() {
-        ProfileDTO dto = ProfileDTO.builder().fullName("Test User").email("test@example.com")
-                .password("plain-password").build();
-        ProfileEntity saved = ProfileEntity.builder().id(1L).fullName("Test User")
-                .email("test@example.com").password("hashed-password").activationToken("activation-token").build();
+        RegisterProfileRequest dto = new RegisterProfileRequest();
+        dto.setFullName("Test User");
+        dto.setEmail("test@example.com");
+        dto.setPassword("plain-password");
+        dto.setProfileImageUrl("https://images.example.com/profile.png");
         when(passwordEncoder.encode("plain-password")).thenReturn("hashed-password");
         when(profileRepository.save(any(ProfileEntity.class))).thenAnswer(invocation -> {
             ProfileEntity entity = invocation.getArgument(0);
+            assertNull(entity.getId());
+            assertNull(entity.getCreatedAt());
+            assertNull(entity.getUpdatedAt());
+            assertFalse(entity.getIsGuest());
+            assertFalse(entity.getIsActive());
+            assertEquals("https://images.example.com/profile.png", entity.getProfileImageUrl());
             entity.setId(1L);
             entity.setActivationToken("activation-token");
             return entity;
@@ -60,6 +69,35 @@ class ProfileServiceTest {
         verify(passwordEncoder).encode("plain-password");
         verify(emailService).sendHtmlEmail(eq("test@example.com"), eq("Verify your Money Manager account"),
                 contains("activate?token="));
+    }
+
+    @Test
+    void registerProfileShouldRejectDuplicateEmail() {
+        RegisterProfileRequest request = new RegisterProfileRequest();
+        request.setFullName("Test User");
+        request.setEmail("test@example.com");
+        request.setPassword("plain-password");
+        when(profileRepository.existsByEmail("test@example.com")).thenReturn(true);
+
+        assertThrows(DuplicateResourceException.class, () -> profileService.registerProfile(request));
+
+        verify(profileRepository, never()).save(any(ProfileEntity.class));
+        verify(emailService, never()).sendHtmlEmail(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void registerProfileShouldMapConcurrentDuplicateEmailToConflict() {
+        RegisterProfileRequest request = new RegisterProfileRequest();
+        request.setFullName("Test User");
+        request.setEmail("test@example.com");
+        request.setPassword("plain-password");
+        when(profileRepository.existsByEmail("test@example.com")).thenReturn(false, true);
+        when(passwordEncoder.encode("plain-password")).thenReturn("hashed-password");
+        when(profileRepository.save(any(ProfileEntity.class)))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("duplicate email"));
+
+        assertThrows(DuplicateResourceException.class, () -> profileService.registerProfile(request));
+        verify(emailService, never()).sendHtmlEmail(anyString(), anyString(), anyString());
     }
 
     @Test

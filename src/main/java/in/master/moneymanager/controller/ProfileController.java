@@ -1,12 +1,14 @@
 package in.master.moneymanager.controller;
 
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import in.master.moneymanager.dto.AuthDTO;
 import in.master.moneymanager.dto.ProfileDTO;
+import in.master.moneymanager.dto.RegisterProfileRequest;
 import in.master.moneymanager.service.ProfileService;
 
 import java.util.Map;
@@ -18,8 +20,8 @@ public class ProfileController {
     private final ProfileService profileService;
 
     @PostMapping("/register")
-    public ResponseEntity<ProfileDTO> registerProfile(@RequestBody ProfileDTO profileDTO) {
-        ProfileDTO registeredProfile = profileService.registerProfile(profileDTO);
+    public ResponseEntity<ProfileDTO> registerProfile(@Valid @RequestBody RegisterProfileRequest request) {
+        ProfileDTO registeredProfile = profileService.registerProfile(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(registeredProfile);
     }
 

@@ -12,9 +12,12 @@ import org.springframework.stereotype.Service;
 
 import in.master.moneymanager.dto.AuthDTO;
 import in.master.moneymanager.dto.ProfileDTO;
+import in.master.moneymanager.dto.RegisterProfileRequest;
 import in.master.moneymanager.entity.ProfileEntity;
+import in.master.moneymanager.exception.DuplicateResourceException;
 import in.master.moneymanager.exception.InvalidCredentialsException;
 import in.master.moneymanager.repository.ProfileRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import in.master.moneymanager.util.JwtUtil;
@@ -60,11 +63,28 @@ public class ProfileService {
 		return Map.of("token", token, "user", toDTO(guest));
 	}
 
-	public ProfileDTO registerProfile(ProfileDTO profileDTO) {
-		ProfileEntity newProfile = toEntity(profileDTO);
+	public ProfileDTO registerProfile(RegisterProfileRequest request) {
+		if (profileRepository.existsByEmail(request.getEmail())) {
+			throw new DuplicateResourceException("Email is already registered");
+		}
+
+		ProfileEntity newProfile = ProfileEntity.builder()
+				.fullName(request.getFullName())
+				.email(request.getEmail())
+				.password(passwordEncoder.encode(request.getPassword()))
+				.profileImageUrl(request.getProfileImageUrl())
+				.isActive(false)
+				.isGuest(false)
+				.build();
 		newProfile.setActivationToken(UUID.randomUUID().toString());
-		newProfile = profileRepository.save(newProfile);
-		
+		try {
+			newProfile = profileRepository.save(newProfile);
+		} catch (DataIntegrityViolationException exception) {
+			if (profileRepository.existsByEmail(request.getEmail())) {
+				throw new DuplicateResourceException("Email is already registered");
+			}
+			throw exception;
+		}
 		
 		String activationLink = activationURL + "/api/v1.0/activate?token=" + newProfile.getActivationToken();
 
@@ -72,13 +92,6 @@ public class ProfileService {
 
 		emailService.sendHtmlEmail(newProfile.getEmail(), subject, activationLink);
 		return toDTO(newProfile);
-	}
-
-	public ProfileEntity toEntity(ProfileDTO profileDTO) {
-		return ProfileEntity.builder().id(profileDTO.getId()).fullName(profileDTO.getFullName())
-				.email(profileDTO.getEmail()).password(passwordEncoder.encode(profileDTO.getPassword())).isGuest(false)
-				.profileImageUrl(profileDTO.getProfileImageUrl()).createdAt(profileDTO.getCreatedAt())
-				.updatedAt(profileDTO.getUpdatedAt()).build();
 	}
 
 	public ProfileDTO toDTO(ProfileEntity profileEntity) {
