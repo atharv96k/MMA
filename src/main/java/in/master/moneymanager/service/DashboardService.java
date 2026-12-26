@@ -1,6 +1,7 @@
 package in.master.moneymanager.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import in.master.moneymanager.dto.ExpenseDTO;
@@ -26,6 +27,10 @@ public class DashboardService {
     private final ExpenseService expenseService;
     private final ProfileService profileService;
 
+    @Cacheable(
+            value = "dashboard",
+            key = "T(org.springframework.security.core.context.SecurityContextHolder).getContext().getAuthentication().getName()"
+    )
     public Map<String, Object> getDashboardData() {
         ProfileEntity profile = profileService.getCurrentProfile();
         Long profileId = profile.getId();

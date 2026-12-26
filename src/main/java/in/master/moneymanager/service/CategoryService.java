@@ -25,8 +25,10 @@ public class CategoryService {
 	private final CategoryRepository categoryRepository;
 
 	// save category
-	@Caching(evict = { @CacheEvict(value = "categories", allEntries = true),
-			@CacheEvict(value = "categories-by-type", allEntries = true) })
+	@Caching(evict = { @CacheEvict(value = "categories",
+			key = "T(org.springframework.security.core.context.SecurityContextHolder).getContext().getAuthentication().getName()"),
+			@CacheEvict(value = "categories-by-type",
+					key = "T(org.springframework.security.core.context.SecurityContextHolder).getContext().getAuthentication().getName() + '-' + #categoryDTO.type") })
 	public CategoryDTO saveCategory(CategoryDTO categoryDTO) {
 		ProfileEntity profile = profileService.getCurrentProfile();
 		if (categoryRepository.existsByNameAndProfileId(categoryDTO.getName(), profile.getId())) {
@@ -54,8 +56,11 @@ public class CategoryService {
 		return entities.stream().map(this::toDTO).toList();
 	}
 
-	@Caching(evict = { @CacheEvict(value = "categories", allEntries = true),
-			@CacheEvict(value = "categories-by-type", allEntries = true) })
+	@Caching(evict = { @CacheEvict(value = "categories",
+			key = "T(org.springframework.security.core.context.SecurityContextHolder).getContext().getAuthentication().getName()"),
+			@CacheEvict(value = "categories-by-type",
+					key = "T(org.springframework.security.core.context.SecurityContextHolder).getContext().getAuthentication().getName() + '-' + #result.type"),
+			@CacheEvict(value = "dashboard", key = "T(org.springframework.security.core.context.SecurityContextHolder).getContext().getAuthentication().getName()") })
 	public CategoryDTO updateCategory(Long categoryId, CategoryDTO dto) {
 		ProfileEntity profile = profileService.getCurrentProfile();
 		CategoryEntity existingCategory = categoryRepository.findByIdAndProfileId(categoryId, profile.getId())

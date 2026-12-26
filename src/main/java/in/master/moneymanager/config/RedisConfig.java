@@ -4,8 +4,10 @@ package in.master.moneymanager.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.fasterxml.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 
-import org.springframework.cache.annotation.EnableCaching;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -17,30 +19,41 @@ import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 import java.time.Duration;
+import java.util.Map;
 
 @Configuration
-@EnableCaching
 @ConditionalOnProperty(name = "spring.cache.type", havingValue = "redis")
 public class RedisConfig {
 
-    @Bean
-    public RedisCacheManager cacheManager(
-            RedisConnectionFactory factory) {
-
+    static GenericJackson2JsonRedisSerializer createSerializer() {
         ObjectMapper mapper = new ObjectMapper();
-
-        // Support LocalDateTime and other Java 8 date/time types
         mapper.registerModule(new JavaTimeModule());
-
-        // Store dates in readable ISO-8601 format
         mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
-        GenericJackson2JsonRedisSerializer serializer =
-                new GenericJackson2JsonRedisSerializer(mapper);
+        BasicPolymorphicTypeValidator typeValidator = BasicPolymorphicTypeValidator.builder()
+                .allowIfSubType("in.master.moneymanager.dto.")
+                .allowIfSubType("java.time.")
+                .allowIfSubType("java.util.")
+                .allowIfSubType("java.math.")
+                .allowIfSubType("java.lang.")
+                .build();
+        mapper.activateDefaultTyping(
+                typeValidator,
+                ObjectMapper.DefaultTyping.EVERYTHING,
+                JsonTypeInfo.As.PROPERTY);
+
+        return new GenericJackson2JsonRedisSerializer(mapper);
+    }
+
+    @Bean
+    public RedisCacheManager cacheManager(
+            RedisConnectionFactory factory,
+            @Value("${spring.cache.redis.time-to-live:600000}") long cacheTtlMillis) {
+        GenericJackson2JsonRedisSerializer serializer = createSerializer();
 
         RedisCacheConfiguration config =
                 RedisCacheConfiguration.defaultCacheConfig()
-                        .entryTtl(Duration.ofMinutes(10))
+                        .entryTtl(Duration.ofMillis(cacheTtlMillis))
                         .serializeKeysWith(
                                 RedisSerializationContext.SerializationPair
                                         .fromSerializer(new StringRedisSerializer()))
@@ -51,6 +64,9 @@ public class RedisConfig {
 
         return RedisCacheManager.builder(factory)
                 .cacheDefaults(config)
+                .withInitialCacheConfigurations(Map.of(
+                        "dashboard",
+                        config.entryTtl(Duration.ofSeconds(30))))
                 .build();
     }
 }
