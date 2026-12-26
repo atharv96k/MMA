@@ -9,7 +9,7 @@
         <version>3.5.3</version>
         <relativePath /> <!-- lookup parent from repository -->
     </parent>
-    <groupId>in.bushansirgur</groupId>
+    <groupId>in.master</groupId>
     <artifactId>moneymanager</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>moneymanager</name>
