@@ -102,11 +102,11 @@ Read-heavy endpoints such as categories and the dashboard are cached in Redis Cl
 
 > The remaining warm latency reflects network round-trip and TLS overhead between the client and the Render deployment (Singapore), not cache lookup time.
 
-**Performance Benchmarks: Before and After Caching**
+**Performance Benchmarks: Before and After Caching** 
 
 | Before | After |
 |---|---|
-| ![Before Redis (Cache Miss → TiDB Cloud)]([GOOGLE_DRIVE_BEFORE_IMAGE_LINK](https://drive.google.com/file/d/1fNzDSOQZZwB3GKa8OKtaNyhqvgc1b6ZJ/view?usp=sharing)) | ![After Redis (Cache Hit → Redis Cloud)]([GOOGLE_DRIVE_AFTER_IMAGE_LINK](https://drive.google.com/file/d/1mgBBAdNDpX6aqrVdJNKKOOsCi15NQ1O-/view?usp=sharing)) |
+| ![Before Redis (Cache Miss → TiDB Cloud)](https://drive.google.com/uc?export=view&id=1lu04T4gM3IJdjRsaWZm0zDqjJ3AILr5U) | ![After Redis (Cache Hit → Redis Cloud)](https://drive.google.com/uc?export=view&id=1eDprc07iVv5X3GIuxrFR9_ucSBnpULF0) |
 ---
 
 ## Prerequisites
